@@ -1,0 +1,273 @@
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #f5f5f5;
+  color: #333;
+}
+
+.container {
+  width: 600px;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 20px;
+  text-align: center;
+  margin-bottom: 20px;
+  color: #2c3e50;
+}
+
+h2 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: #3498db;
+}
+
+.section {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.upload-area {
+  border: 2px dashed #3498db;
+  border-radius: 5px;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 15px;
+  transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+  border-color: #2980b9;
+  background-color: #f7f9fa;
+}
+
+#dropZone {
+  cursor: pointer;
+}
+
+#previewContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#imagePreview {
+  max-width: 100%;
+  max-height: 250px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  border: 1px solid #ddd;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+input[type="password"], 
+input[type="text"] {
+  width: 70%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+button {
+  background-color: #3498db;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.3s;
+}
+
+button:hover {
+  background-color: #2980b9;
+}
+
+button:disabled {
+  background-color: #95a5a6;
+  cursor: not-allowed;
+}
+
+#saveApiKey {
+  margin-left: 5px;
+}
+
+#processBtn {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  background-color: #2ecc71;
+}
+
+#processBtn:hover {
+  background-color: #27ae60;
+}
+
+.extracted-data {
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+  background-color: #f9f9f9;
+}
+
+.hidden {
+  display: none;
+}
+
+#apiStatus, #processingStatus {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.success {
+  color: #2ecc71;
+}
+
+.error {
+  color: #e74c3c;
+}
+
+.key-value-pair {
+  display: flex;
+  margin-bottom: 5px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 5px;
+}
+
+.key {
+  font-weight: bold;
+  width: 40%;
+}
+
+.value {
+  width: 60%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  margin: 0;
+  flex-grow: 1;
+  text-align: center;
+}
+
+.language-selector {
+  position: relative;
+  margin-left: 10px;
+}
+
+.language-selector select {
+  padding: 5px;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+  background-color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.language-selector select:focus {
+  outline: none;
+  border-color: #3498db;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.button-group button {
+  flex: 1;
+  padding: 10px;
+  font-size: 14px;
+}
+
+#processBtn {
+  background-color: #2ecc71;
+}
+
+#processBtn:hover {
+  background-color: #27ae60;
+}
+
+#shortModeBtn {
+  background-color: #3498db;
+}
+
+#shortModeBtn:hover {
+  background-color: #2980b9;
+}
+
+.provider-selector {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 10px;
+}
+
+.provider-option {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.provider-option:hover {
+  background-color: #f0f0f0;
+}
+
+.provider-option input[type="radio"] {
+  margin-right: 5px;
+}
+
+.provider-option label {
+  display: inline;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.review-container {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.preview-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.results-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.results-panel h3 {
+  font-size: 14px;
+  margin-top: 0;
+  margin-bottom: 10px;
+  color: #3498db;
+} 

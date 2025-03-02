@@ -1,0 +1,973 @@
+document.addEventListener('DOMContentLoaded', function() {
+  // 初始化语言设置
+  initLanguage();
+  
+  // 语言选择器事件监听
+  const languageSelector = document.getElementById('languageSelector');
+  languageSelector.addEventListener('change', function() {
+    setLanguage(this.value);
+  });
+  
+  // 从存储中加载语言设置
+  chrome.storage.sync.get(['userLanguage'], function(result) {
+    if (result.userLanguage) {
+      languageSelector.value = result.userLanguage;
+    }
+  });
+  
+  // 元素引用
+  const fileInput = document.getElementById('fileInput');
+  const selectFileBtn = document.getElementById('selectFileBtn');
+  const dropZone = document.getElementById('dropZone');
+  const previewContainer = document.getElementById('previewContainer');
+  const imagePreview = document.getElementById('imagePreview');
+  const changeImageBtn = document.getElementById('changeImageBtn');
+  const apiKeyInput = document.getElementById('apiKey');
+  const saveApiKeyBtn = document.getElementById('saveApiKey');
+  const apiStatus = document.getElementById('apiStatus');
+  const processBtn = document.getElementById('processBtn');
+  const shortModeBtn = document.getElementById('shotModeBtn');
+  const processingStatus = document.getElementById('processingStatus');
+  const extractedData = document.getElementById('extractedData');
+  const qwenProvider = document.getElementById('qwenProvider');
+  const openaiProvider = document.getElementById('openaiProvider');
+
+  let selectedFile = null;
+  let currentProvider = 'qwen'; // 默认使用通义千问
+  
+  // 初始隐藏预览容器
+  previewContainer.style.display = 'none';
+  
+  // 模型配置
+  const modelConfig = {
+    qwen: {
+      apiEndpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+      visionModel: 'qwen-vl-plus',
+      textModel: 'qwen-plus',
+      storageKey: 'qwenApiKey'
+    },
+    openai: {
+      apiEndpoint: 'https://api.openai.com/v1/chat/completions',
+      visionModel: 'gpt-4-vision-preview',
+      textModel: 'gpt-4-turbo',
+      storageKey: 'openaiApiKey'
+    }
+  };
+  
+  // 模型提供商切换事件
+  qwenProvider.addEventListener('change', function() {
+    if (this.checked) {
+      currentProvider = 'qwen';
+      updateApiKeyPlaceholder();
+      loadApiKey();
+    }
+  });
+  
+  openaiProvider.addEventListener('change', function() {
+    if (this.checked) {
+      currentProvider = 'openai';
+      updateApiKeyPlaceholder();
+      loadApiKey();
+    }
+  });
+  
+  // 更新API密钥输入框的占位符
+  function updateApiKeyPlaceholder() {
+    if (currentProvider === 'qwen') {
+      apiKeyInput.placeholder = getText('qwenApiKeyPlaceholder');
+    } else {
+      apiKeyInput.placeholder = getText('openaiApiKeyPlaceholder');
+    }
+  }
+  
+  // 加载当前选择的提供商的API密钥
+  function loadApiKey() {
+    const storageKey = modelConfig[currentProvider].storageKey;
+    chrome.storage.sync.get([storageKey], function(result) {
+      if (result[storageKey]) {
+        apiKeyInput.value = result[storageKey];
+        apiStatus.textContent = getText('apiKeySaved');
+        apiStatus.className = 'success';
+        updateProcessButtonState();
+      } else {
+        apiKeyInput.value = '';
+        apiStatus.textContent = '';
+        updateProcessButtonState();
+      }
+    });
+  }
+  
+  // 初始化加载API密钥
+  loadApiKey();
+  updateApiKeyPlaceholder();
+  
+  // 从存储中加载模型提供商设置
+  chrome.storage.sync.get(['modelProvider'], function(result) {
+    if (result.modelProvider) {
+      currentProvider = result.modelProvider;
+      if (currentProvider === 'qwen') {
+        qwenProvider.checked = true;
+      } else {
+        openaiProvider.checked = true;
+      }
+      updateApiKeyPlaceholder();
+      loadApiKey();
+    }
+  });
+
+  // 选择文件按钮点击事件
+  selectFileBtn.addEventListener('click', function() {
+    fileInput.click();
+  });
+
+  // 文件选择事件
+  fileInput.addEventListener('change', function(e) {
+    handleFileSelect(e.target.files);
+  });
+
+  // 拖放事件
+  dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.style.backgroundColor = '#e3f2fd';
+  });
+
+  dropZone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.style.backgroundColor = '';
+  });
+
+  dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.style.backgroundColor = '';
+    handleFileSelect(e.dataTransfer.files);
+  });
+
+  // 更换图片按钮点击事件
+  changeImageBtn.addEventListener('click', function() {
+    resetImageSelection();
+  });
+
+  // 保存API密钥按钮点击事件
+  saveApiKeyBtn.addEventListener('click', function() {
+    const apiKey = apiKeyInput.value.trim();
+    if (apiKey) {
+      const storageKey = modelConfig[currentProvider].storageKey;
+      const storageData = {};
+      storageData[storageKey] = apiKey;
+      
+      chrome.storage.sync.set(storageData, function() {
+        // 同时保存当前选择的模型提供商
+        chrome.storage.sync.set({modelProvider: currentProvider});
+        
+        apiStatus.textContent = getText('apiKeySaved');
+        apiStatus.className = 'success';
+        updateProcessButtonState();
+      });
+    } else {
+      apiStatus.textContent = getText('invalidApiKey');
+      apiStatus.className = 'error';
+    }
+  });
+
+  // 处理图片按钮点击事件
+  processBtn.addEventListener('click', async function() {
+    if (!selectedFile || !apiKeyInput.value.trim()) {
+      return;
+    }
+
+    processBtn.disabled = true;
+    shortModeBtn.disabled = true;
+    processingStatus.textContent = getText('processing');
+    processingStatus.className = '';
+
+    try {
+      // 1. 将图片转换为base64
+      const base64Image = await fileToBase64(selectedFile);
+      
+      // 2. 调用API提取信息
+      const extractedInfo = await extractInfoFromImage(base64Image, apiKeyInput.value.trim());
+      
+      // 3. 显示提取的信息
+      displayExtractedInfo(extractedInfo);
+      
+      // 4. 使用大语言模型分析表单字段与提取的键之间的对应关系
+      const enhancedInfo = await analyzeFormFieldsMapping(extractedInfo, apiKeyInput.value.trim());
+      
+      // 5. 向当前活动标签页注入内容脚本
+      chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        chrome.scripting.executeScript({
+          target: {tabId: tabs[0].id},
+          function: fillFormFields,
+          args: [enhancedInfo]
+        });
+      });
+      
+      processingStatus.textContent = getText('processingComplete');
+      processingStatus.className = 'success';
+    } catch (error) {
+      console.error('处理失败:', error);
+      processingStatus.textContent = getText('processingFailed') + error.message;
+      processingStatus.className = 'error';
+    } finally {
+      processBtn.disabled = false;
+      shortModeBtn.disabled = false;
+    }
+  });
+
+  // Short模式按钮点击事件
+  shortModeBtn.addEventListener('click', async function() {
+    if (!selectedFile || !apiKeyInput.value.trim()) {
+      return;
+    }
+
+    processBtn.disabled = true;
+    shortModeBtn.disabled = true;
+    processingStatus.textContent = getText('processingShotMode');
+    processingStatus.className = '';
+
+    try {
+      // 1. 将图片转换为base64
+      const base64Image = await fileToBase64(selectedFile);
+      
+      // 2. 获取当前标签页中的表单字段信息
+      const formFieldsInfo = await getFormFieldsInfo();
+      
+      if (!formFieldsInfo || formFieldsInfo.length === 0) {
+        processingStatus.textContent += getText('noFormFields');
+        return;
+      }
+      
+      // 3. 直接调用API进行一步处理
+      const directMappingResult = await processShotMode(base64Image, formFieldsInfo, apiKeyInput.value.trim());
+      
+      // 4. 显示提取的信息
+      displayExtractedInfo(directMappingResult);
+      
+      // 5. 向当前活动标签页注入内容脚本
+      chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        chrome.scripting.executeScript({
+          target: {tabId: tabs[0].id},
+          function: fillFormFields,
+          args: [directMappingResult]
+        });
+      });
+      
+      processingStatus.textContent = getText('processingComplete');
+      processingStatus.className = 'success';
+    } catch (error) {
+      console.error('处理失败:', error);
+      processingStatus.textContent = getText('processingFailed') + error.message;
+      processingStatus.className = 'error';
+    } finally {
+      processBtn.disabled = false;
+      shortModeBtn.disabled = false;
+    }
+  });
+
+  // 处理文件选择
+  function handleFileSelect(files) {
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          imagePreview.src = e.target.result;
+          dropZone.style.display = 'none';
+          previewContainer.style.display = 'flex';
+          updateProcessButtonState();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        alert(getText('selectImageFile'));
+      }
+    }
+  }
+
+  // 重置图片选择
+  function resetImageSelection() {
+    selectedFile = null;
+    imagePreview.src = '';
+    fileInput.value = '';
+    previewContainer.style.display = 'none';
+    dropZone.style.display = 'block';
+    updateProcessButtonState();
+  }
+
+  // 更新处理按钮状态
+  function updateProcessButtonState() {
+    const buttonsEnabled = selectedFile && apiKeyInput.value.trim();
+    processBtn.disabled = !buttonsEnabled;
+    shortModeBtn.disabled = !buttonsEnabled;
+  }
+
+  // 将文件转换为Base64
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = error => reject(error);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Shot模式处理函数 - 直接将表单字段和图片一起发送给模型
+  async function processShotMode(base64Image, formFieldsInfo, apiKey) {
+    // 构建提示词，包含表单字段信息
+    const formFieldsDescription = formFieldsInfo.map(field => {
+      // 使用ID或名称作为字段标识符，优先使用ID
+      const fieldIdentifier = field.id || field.name || 'unnamed_field';
+      
+      // 使用标签作为显示名称，如果没有标签则使用ID或名称
+      const displayName = field.label || fieldIdentifier;
+      
+      // 构建字段描述，包含所有可用信息
+      let desc = `显示名称: "${displayName}", 字段标识符: "${fieldIdentifier}"`;
+      if (field.type) desc += `, 类型: "${field.type}"`;
+      if (field.placeholder) desc += `, 占位符: "${field.placeholder}"`;
+      
+      return desc;
+    }).join('\n');
+
+    const config = modelConfig[currentProvider];
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    if (currentProvider === 'qwen') {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    } else {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    }
+    
+    const messages = [
+      {
+        role: "system",
+        content: "你是一个专门从图片中提取信息并匹配表单字段的助手。你的任务是分析图片中的信息，并找出哪些信息应该填入表单中的哪些字段。"
+      },
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: `请分析这张图片，并提取出应该填入以下表单字段的值。
+
+表单字段信息：
+${formFieldsDescription}
+
+重要说明：
+1. 请使用"显示名称"来理解字段的含义，但在返回JSON时，必须使用"字段标识符"作为键名。
+2. 返回的JSON格式必须是：{"字段标识符": "对应的值"}，而不是{"显示名称": "对应的值"}。
+3. 即使字段标识符包含特殊字符(如括号、数字等)，也必须完整保留。
+4. 如果某个字段在图片中找不到对应的值，则不要包含在结果中。
+5. 只返回JSON格式的结果，不要有任何额外的解释文字。
+
+例如，如果显示名称是"电话号码"，字段标识符是"phone_number"，则返回的JSON应该是{"phone_number": "提取的值"}，而不是{"电话号码": "提取的值"}。`
+          },
+          {
+            type: "image_url",
+            image_url: {
+              url: `data:image/jpeg;base64,${base64Image}`
+            }
+          }
+        ]
+      }
+    ];
+
+    const response = await fetch(config.apiEndpoint, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        model: config.visionModel,
+        messages: messages,
+        max_tokens: 1500
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || getText('processingFailed'));
+    }
+
+    const data = await response.json();
+    const content = data.choices[0].message.content;
+    console.log('Shot模式API响应内容:', content);
+    
+    // 检查内容是否包含Markdown格式的代码块
+    const markdownMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (markdownMatch && markdownMatch[1]) {
+      console.log('检测到Markdown代码块，直接解析内部JSON');
+      const jsonContent = markdownMatch[1].trim();
+      console.log('提取的JSON内容:', jsonContent);
+      try {
+        return JSON.parse(jsonContent);
+      } catch (mdError) {
+        console.error('Markdown代码块内JSON解析失败:', mdError.message);
+        // 如果Markdown内容解析失败，继续尝试其他方法
+      }
+    }
+    
+    // 尝试直接解析JSON响应
+    try {
+      return JSON.parse(content);
+    } catch (e) {
+      console.error('JSON解析错误:', e.message);
+      console.log('原始内容:', content);
+      
+      // 尝试清理和修复JSON字符串
+      try {
+        // 尝试从文本中提取JSON部分
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const jsonStr = jsonMatch[0];
+          console.log('提取的JSON字符串:', jsonStr);
+          
+          // 尝试修复常见的JSON格式问题
+          // 1. 替换单引号为双引号
+          let fixedJson = jsonStr.replace(/'/g, '"');
+          
+          // 2. 确保属性名有双引号
+          fixedJson = fixedJson.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3');
+          
+          // 3. 移除可能的尾随逗号
+          fixedJson = fixedJson.replace(/,\s*}/g, '}').replace(/,\s*\]/g, ']');
+          
+          console.log('尝试修复后的JSON:', fixedJson);
+          return JSON.parse(fixedJson);
+        }
+        
+        // 如果无法提取JSON，尝试构建一个简单的键值对对象
+        console.log('尝试提取键值对...');
+        const keyValuePairs = content.match(/["']?([\w\s\(\)\d]+)["']?\s*:\s*["']([^"']+)["']/g);
+        if (keyValuePairs) {
+          console.log('找到键值对:', keyValuePairs);
+          const result = {};
+          keyValuePairs.forEach(pair => {
+            const parts = pair.split(':');
+            if (parts.length >= 2) {
+              const key = parts[0].trim().replace(/^["']|["']$/g, '');
+              const value = parts.slice(1).join(':').trim().replace(/^["']|["']$/g, '');
+              result[key] = value;
+            }
+          });
+          console.log('构建的对象:', result);
+          return result;
+        }
+      } catch (innerError) {
+        console.error('JSON修复失败:', innerError.message);
+      }
+      
+      // 如果所有尝试都失败，抛出更详细的错误
+      throw new Error(`无法解析API响应: ${e.message}. 请检查模型输出格式。原始内容: ${content.substring(0, 100)}...`);
+    }
+  }
+
+  // 从图片中提取信息
+  async function extractInfoFromImage(base64Image, apiKey) {
+    const config = modelConfig[currentProvider];
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    if (currentProvider === 'qwen') {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    } else {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    }
+    
+    const messages = [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: `请分析这张图片，提取所有可见的键值对信息。
+                   有一些key可能是用icon图片表示的,比如电话，地址，网页，邮箱等，请根据icon图片的含义，把Icon图片转换为对应的文字作为key使用。比如电话icon后面是电话号"+1-1234"，那么key-value就是{"电话": "+1-1234"}。
+                   重要: 以JSON格式返回，格式为{\"key1\": \"value1\", \"key2\": \"value2\", ...}。只返回JSON，不要有其他文字。
+                   `
+          },
+          {
+            type: "image_url",
+            image_url: {
+              url: `data:image/jpeg;base64,${base64Image}`
+            }
+          }
+        ]
+      }
+    ];
+
+    const response = await fetch(config.apiEndpoint, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        model: config.visionModel,
+        messages: messages,
+        max_tokens: 1000
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || getText('processingFailed'));
+    }
+
+    const data = await response.json();
+    const content = data.choices[0].message.content;
+    console.log('API响应内容:', content);
+    
+    // 检查内容是否包含Markdown格式的代码块
+    const markdownMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (markdownMatch && markdownMatch[1]) {
+      console.log('检测到Markdown代码块，直接解析内部JSON');
+      const jsonContent = markdownMatch[1].trim();
+      console.log('提取的JSON内容:', jsonContent);
+      try {
+        return JSON.parse(jsonContent);
+      } catch (mdError) {
+        console.error('Markdown代码块内JSON解析失败:', mdError.message);
+        // 如果Markdown内容解析失败，继续尝试其他方法
+      }
+    }
+    
+    // 尝试直接解析JSON响应
+    try {
+      return JSON.parse(content);
+    } catch (e) {
+      console.error('JSON解析错误:', e.message);
+      console.log('原始内容:', content);
+      
+      // 尝试清理和修复JSON字符串
+      try {
+        // 尝试从文本中提取JSON部分
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const jsonStr = jsonMatch[0];
+          console.log('提取的JSON字符串:', jsonStr);
+          
+          // 尝试修复常见的JSON格式问题
+          // 1. 替换单引号为双引号
+          let fixedJson = jsonStr.replace(/'/g, '"');
+          
+          // 2. 确保属性名有双引号
+          fixedJson = fixedJson.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3');
+          
+          // 3. 移除可能的尾随逗号
+          fixedJson = fixedJson.replace(/,\s*}/g, '}').replace(/,\s*\]/g, ']');
+          
+          console.log('尝试修复后的JSON:', fixedJson);
+          return JSON.parse(fixedJson);
+        }
+        
+        // 如果无法提取JSON，尝试构建一个简单的键值对对象
+        console.log('尝试提取键值对...');
+        const keyValuePairs = content.match(/["']?([\w\s\(\)\d]+)["']?\s*:\s*["']([^"']+)["']/g);
+        if (keyValuePairs) {
+          console.log('找到键值对:', keyValuePairs);
+          const result = {};
+          keyValuePairs.forEach(pair => {
+            const [key, value] = pair.split(':').map(s => s.trim());
+            // 清理键名和值中的引号
+            const cleanKey = key.replace(/^["']|["']$/g, '');
+            const cleanValue = value.replace(/^["']|["']$/g, '');
+            result[cleanKey] = cleanValue;
+          });
+          console.log('构建的对象:', result);
+          return result;
+        }
+      } catch (innerError) {
+        console.error('JSON修复失败:', innerError.message);
+      }
+      
+      // 如果所有尝试都失败，抛出更详细的错误
+      throw new Error(`无法解析API响应: ${e.message}. 请检查模型输出格式。原始内容: ${content.substring(0, 100)}...`);
+    }
+  }
+
+  // 显示提取的信息
+  function displayExtractedInfo(info) {
+    extractedData.innerHTML = '';
+    
+    if (Object.keys(info).length === 0) {
+      extractedData.innerHTML = '<p>' + getText('noDataExtracted') + '</p>';
+      return;
+    }
+    
+    for (const [key, value] of Object.entries(info)) {
+      const pairDiv = document.createElement('div');
+      pairDiv.className = 'key-value-pair';
+      
+      const keySpan = document.createElement('span');
+      keySpan.className = 'key';
+      keySpan.textContent = key + ': ';
+      
+      const valueSpan = document.createElement('span');
+      valueSpan.className = 'value';
+      valueSpan.textContent = value;
+      
+      pairDiv.appendChild(keySpan);
+      pairDiv.appendChild(valueSpan);
+      extractedData.appendChild(pairDiv);
+    }
+  }
+  
+  // 使用大语言模型分析表单字段与提取的键之间的对应关系
+  async function analyzeFormFieldsMapping(extractedInfo, apiKey) {
+    processingStatus.textContent = getText('analyzingMapping');
+    
+    try {
+      // 获取当前标签页中的表单字段信息
+      const formFieldsInfo = await getFormFieldsInfo();
+      
+      if (!formFieldsInfo || formFieldsInfo.length === 0) {
+        processingStatus.textContent += getText('noFormFields');
+        return extractedInfo;
+      }
+      
+      const config = modelConfig[currentProvider];
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      
+      if (currentProvider === 'qwen') {
+        headers['Authorization'] = `Bearer ${apiKey}`;
+      } else {
+        headers['Authorization'] = `Bearer ${apiKey}`;
+      }
+      
+      // 调用API进行映射分析
+      const response = await fetch(config.apiEndpoint, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          model: config.textModel,
+          messages: [
+            {
+              role: "system",
+              content: "你是一个专门分析表单字段与数据键值对映射关系的助手。你的任务是找出提取的键值对数据应该填入哪些表单字段中。"
+            },
+            {
+              role: "user",
+              content: `我有以下表单字段信息：\n${JSON.stringify(formFieldsInfo, null, 2)}\n\n我从图片中提取了以下键值对数据：\n${JSON.stringify(extractedInfo, null, 2)}\n\n请分析这些键值对数据应该填入哪些表单字段，返回一个JSON格式的映射关系，格式为：{"表单字段ID或名称": "对应的提取数据的键名"}。如果某个表单字段没有对应的数据，则不要包含在结果中。`
+            }
+          ],
+          max_tokens: 1000
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || getText('processingFailed'));
+      }
+      
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      console.log('映射分析API响应内容:', content);
+      
+      // 首先检查是否是Markdown格式的代码块
+      const markdownMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+      if (markdownMatch && markdownMatch[1]) {
+        console.log('检测到Markdown代码块，直接解析内部JSON');
+        const jsonContent = markdownMatch[1].trim();
+        console.log('提取的JSON内容:', jsonContent);
+        try {
+          const mappingResult = JSON.parse(jsonContent);
+          processingStatus.textContent += getText('mappingComplete');
+          
+          // 根据映射关系重组提取的信息
+          const mappedInfo = {};
+          for (const [fieldId, extractedKey] of Object.entries(mappingResult)) {
+            if (extractedInfo[extractedKey]) {
+              mappedInfo[fieldId] = extractedInfo[extractedKey];
+            }
+          }
+          
+          console.log('映射结果(从Markdown):', mappedInfo);
+          
+          // 合并原始提取信息和映射后的信息
+          return { ...extractedInfo, ...mappedInfo };
+        } catch (mdError) {
+          console.error('Markdown代码块内JSON解析失败:', mdError.message);
+          // 如果Markdown内容解析失败，继续尝试其他方法
+        }
+      }
+      
+      try {
+        // 尝试解析JSON响应
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          console.error('无法在响应中找到JSON对象');
+          processingStatus.textContent += ' 无法解析映射结果';
+          return extractedInfo;
+        }
+        
+        const mappingResult = JSON.parse(jsonMatch[0]);
+        processingStatus.textContent += getText('mappingComplete');
+        
+        // 根据映射关系重组提取的信息
+        const mappedInfo = {};
+        for (const [fieldId, extractedKey] of Object.entries(mappingResult)) {
+          if (extractedInfo[extractedKey]) {
+            mappedInfo[fieldId] = extractedInfo[extractedKey];
+          }
+        }
+        
+        console.log('映射结果:', mappedInfo);
+        
+        // 合并原始提取信息和映射后的信息
+        return { ...extractedInfo, ...mappedInfo };
+      } catch (e) {
+        console.error('解析映射结果失败:', e);
+        console.log('原始映射内容:', content);
+        
+        // 尝试清理和修复JSON字符串
+        try {
+          // 尝试从文本中提取JSON部分
+          const jsonMatch = content.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const jsonStr = jsonMatch[0];
+            console.log('提取的JSON字符串:', jsonStr);
+            
+            // 尝试修复常见的JSON格式问题
+            // 1. 替换单引号为双引号
+            let fixedJson = jsonStr.replace(/'/g, '"');
+            
+            // 2. 确保属性名有双引号
+            fixedJson = fixedJson.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3');
+            
+            // 3. 移除可能的尾随逗号
+            fixedJson = fixedJson.replace(/,\s*}/g, '}').replace(/,\s*\]/g, ']');
+            
+            console.log('尝试修复后的JSON:', fixedJson);
+            const mappingResult = JSON.parse(fixedJson);
+            processingStatus.textContent += getText('mappingComplete');
+            
+            // 根据映射关系重组提取的信息
+            const mappedInfo = {};
+            for (const [fieldId, extractedKey] of Object.entries(mappingResult)) {
+              if (extractedInfo[extractedKey]) {
+                mappedInfo[fieldId] = extractedInfo[extractedKey];
+              }
+            }
+            
+            console.log('映射结果(修复后):', mappedInfo);
+            
+            // 合并原始提取信息和映射后的信息
+            return { ...extractedInfo, ...mappedInfo };
+          }
+          
+          // 如果无法提取JSON，尝试构建一个简单的键值对对象
+          console.log('尝试提取键值对...');
+          const keyValuePairs = content.match(/["']?([\w\s\(\)\d]+)["']?\s*:\s*["']([^"']+)["']/g);
+          if (keyValuePairs) {
+            console.log('找到键值对:', keyValuePairs);
+            const result = {};
+            keyValuePairs.forEach(pair => {
+              const parts = pair.split(':');
+              if (parts.length >= 2) {
+                const key = parts[0].trim().replace(/^["']|["']$/g, '');
+                const value = parts.slice(1).join(':').trim().replace(/^["']|["']$/g, '');
+                if (extractedInfo[value]) {
+                  result[key] = extractedInfo[value];
+                }
+              }
+            });
+            
+            console.log('构建的映射对象:', result);
+            return { ...extractedInfo, ...result };
+          }
+        } catch (innerError) {
+          console.error('JSON修复失败:', innerError.message);
+        }
+        
+        processingStatus.textContent += ' 映射分析失败，使用原始提取数据';
+        return extractedInfo;
+      }
+    } catch (error) {
+      console.error('分析表单字段映射关系失败:', error);
+      processingStatus.textContent += ' 映射分析失败';
+      return extractedInfo;
+    }
+  }
+  
+  // 获取当前标签页中的表单字段信息
+  function getFormFieldsInfo() {
+    return new Promise((resolve) => {
+      chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        chrome.scripting.executeScript({
+          target: {tabId: tabs[0].id},
+          function: () => {
+            const formFields = [];
+            const inputElements = document.querySelectorAll('input, textarea, select');
+            
+            inputElements.forEach(element => {
+              const fieldInfo = {
+                id: element.id,
+                name: element.name,
+                type: element.type || element.tagName.toLowerCase(),
+                placeholder: element.placeholder || '',
+                label: ''
+              };
+              
+              // 尝试获取标签文本
+              if (element.id) {
+                const label = document.querySelector(`label[for="${element.id}"]`);
+                if (label) {
+                  fieldInfo.label = label.textContent.trim();
+                }
+              }
+              
+              // 如果没有通过for属性找到标签，尝试查找父级label
+              if (!fieldInfo.label) {
+                let parent = element.parentElement;
+                while (parent && !fieldInfo.label) {
+                  if (parent.tagName === 'LABEL') {
+                    fieldInfo.label = parent.textContent.trim();
+                  }
+                  parent = parent.parentElement;
+                }
+              }
+              
+              formFields.push(fieldInfo);
+            });
+            
+            return formFields;
+          }
+        }, (results) => {
+          if (results && results[0] && results[0].result) {
+            resolve(results[0].result);
+          } else {
+            resolve([]);
+          }
+        });
+      });
+    });
+  }
+});
+
+// 填充表单字段的函数（在内容脚本中执行）
+function fillFormFields(extractedInfo) {
+  console.log('开始填充表单字段:', extractedInfo);
+  
+  // 查找元素关联的标签文本
+  function findLabelForElement(element) {
+    // 通过for属性查找
+    if (element.id) {
+      const label = document.querySelector(`label[for="${element.id}"]`);
+      if (label && label.textContent) {
+        return label.textContent.trim();
+      }
+    }
+    
+    // 查找父级label
+    let parent = element.parentElement;
+    while (parent) {
+      if (parent.tagName === 'LABEL' && parent.textContent) {
+        return parent.textContent.trim();
+      }
+      parent = parent.parentElement;
+    }
+    
+    // 查找相邻文本节点或标签
+    let sibling = element.previousElementSibling;
+    if (sibling && (sibling.tagName === 'LABEL' || sibling.tagName === 'SPAN')) {
+      return sibling.textContent.trim();
+    }
+    
+    return '';
+  }
+  
+  // 设置元素值的辅助函数
+  function setElementValue(element, value) {
+    // 根据元素类型设置值
+    if (element.tagName === 'SELECT') {
+      setSelectValue(element, value);
+    } else if (element.type === 'checkbox' || element.type === 'radio') {
+      setCheckboxOrRadioValue(element, value);
+    } else {
+      element.value = value;
+      // 触发input事件以通知可能的监听器
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    
+    // 高亮显示已填充的字段
+    element.style.backgroundColor = '#e8f7f0';
+    element.style.transition = 'background-color 1s';
+    setTimeout(() => {
+      element.style.backgroundColor = '';
+    }, 2000);
+  }
+  
+  // 设置下拉选择框的值
+  function setSelectValue(selectElement, value) {
+    const valueLower = value.toLowerCase();
+    let matched = false;
+    
+    // 尝试通过值匹配
+    for (const option of selectElement.options) {
+      if (option.value.toLowerCase() === valueLower || 
+          option.textContent.toLowerCase() === valueLower) {
+        selectElement.value = option.value;
+        matched = true;
+        break;
+      }
+    }
+    
+    // 如果没有精确匹配，尝试部分匹配
+    if (!matched) {
+      for (const option of selectElement.options) {
+        if (option.value.toLowerCase().includes(valueLower) || 
+            option.textContent.toLowerCase().includes(valueLower)) {
+          selectElement.value = option.value;
+          matched = true;
+          break;
+        }
+      }
+    }
+    
+    if (matched) {
+      selectElement.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  
+  // 设置复选框或单选按钮的值
+  function setCheckboxOrRadioValue(element, value) {
+    const valueLower = value.toLowerCase();
+    const trueValues = ['yes', 'true', '1', 'on', 'y', '是', '真', '对'];
+    const falseValues = ['no', 'false', '0', 'off', 'n', '否', '假', '错'];
+    
+    if (trueValues.includes(valueLower)) {
+      element.checked = true;
+    } else if (falseValues.includes(valueLower)) {
+      element.checked = false;
+    }
+    
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  
+  // 获取页面上所有的输入元素
+  const inputElements = document.querySelectorAll('input, textarea, select');
+  
+  // 遍历所有输入元素
+  inputElements.forEach(element => {
+    // 获取元素的标识符
+    const elementId = element.id;
+    const elementName = element.name;
+    
+    // 直接检查是否有精确匹配的键
+    if (elementId && extractedInfo[elementId]) {
+      setElementValue(element, extractedInfo[elementId]);
+      console.log(`字段 ID ${elementId}: 已填充`);
+    } else if (elementName && extractedInfo[elementName]) {
+      setElementValue(element, extractedInfo[elementName]);
+      console.log(`字段 Name ${elementName}: 已填充`);
+    } else {
+      console.log(`字段 ${elementId || elementName}: 未匹配`);
+    }
+  });
+  
+  return '表单填充完成';
+} 
