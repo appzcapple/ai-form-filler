@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const saveApiKeyBtn = document.getElementById('saveApiKey');
   const apiStatus = document.getElementById('apiStatus');
   const processBtn = document.getElementById('processBtn');
-  const shortModeBtn = document.getElementById('shotModeBtn');
+  const shortModeBtn = document.getElementById('shortModeBtn');
   const processingStatus = document.getElementById('processingStatus');
   const extractedData = document.getElementById('extractedData');
   const qwenProvider = document.getElementById('qwenProvider');
@@ -42,14 +42,14 @@ document.addEventListener('DOMContentLoaded', function() {
   const modelConfig = {
     qwen: {
       apiEndpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-      visionModel: 'qwen-vl-plus',
+      visionModel: 'qwen-vl-max',
       textModel: 'qwen-plus',
       storageKey: 'qwenApiKey'
     },
     openai: {
       apiEndpoint: 'https://api.openai.com/v1/chat/completions',
-      visionModel: 'gpt-4-vision-preview',
-      textModel: 'gpt-4-turbo',
+      visionModel: 'gpt-4o-mini',
+      textModel: 'gpt-3.5-turbo',
       storageKey: 'openaiApiKey'
     }
   };
@@ -364,8 +364,10 @@ ${formFieldsDescription}
 3. 即使字段标识符包含特殊字符(如括号、数字等)，也必须完整保留。
 4. 如果某个字段在图片中找不到对应的值，则不要包含在结果中。
 5. 只返回JSON格式的结果，不要有任何额外的解释文字。
-
-例如，如果显示名称是"电话号码"，字段标识符是"phone_number"，则返回的JSON应该是{"phone_number": "提取的值"}，而不是{"电话号码": "提取的值"}。`
+6. 图片上有的信息可能没有key, 比如"张三",这是人命，如果我们的表单字段信息中有{"显示名称":"名称", "字段标识符":"system123_name"}, 那么返回值 {"system123_name": "张三"}
+7. 返回结果只有一级key-value，value 都是字符串。如果有重复的key,请只保留第一个，其他忽略。
+`
+// 例如，如果显示名称是"电话号码"，字段标识符是"phone_number"，则返回的JSON应该是{"字段标识符": "提取的值"}，而不是{"电话号码": "提取的值"}。
           },
           {
             type: "image_url",
@@ -484,9 +486,20 @@ ${formFieldsDescription}
         content: [
           {
             type: "text",
-            text: `请分析这张图片，提取所有可见的键值对信息。
-                   有一些key可能是用icon图片表示的,比如电话，地址，网页，邮箱等，请根据icon图片的含义，把Icon图片转换为对应的文字作为key使用。比如电话icon后面是电话号"+1-1234"，那么key-value就是{"电话": "+1-1234"}。
-                   重要: 以JSON格式返回，格式为{\"key1\": \"value1\", \"key2\": \"value2\", ...}。只返回JSON，不要有其他文字。
+            text: `请分析这张图片，提取所有可见的键值对信息，如果不能判断是key-value关系的内容部分，请忽略。
+
+                   << FORMATTING >>
+                  以JSON格式返回，只返回JSON，不要有其他文字，格式为:
+                  {\"key1\": \"value1\", 
+                  \"key2\": \"value2\", 
+                  ... more key-value pairs}
+
+                  REMEMBER:
+                  1. 有一些key可能是用icon图片表示的,比如电话，地址，网页，邮箱等，请根据icon图片的含义，把Icon图片转换为对应的文字作为key使用。比如电话icon后面是电话号"+1-1234"，那么key-value就是{"电话": "+1-1234"}。
+                  2. 一些文字段落无法判断是key-value关系的内容部分，请忽略。
+                  3. 一些独立的文字片段，比如人名，公司名，地址等，请创建一个key, 值为文字片段。比如人名是"张三"，那么key-value就是{"人名": "张三"}。
+                  4. 如果是一张简历，提取出姓名，电话，邮箱，地址，教育经历，工作经历，技能，项目经历，自我评价等，也是{key:value, ...} JSON格式返回。
+                  5. 返回结果只有一级key-value，value 都是字符串。如果有重复的key, 请给key添加后缀，比如"key_1", "key_2"等, 比如 {"电话": "+1-1234", "电话_1": "+1-12345"}
                    `
           },
           {
