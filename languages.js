@@ -31,7 +31,11 @@ const languages = {
     reviewSection: "Review Results",
     noDataExtracted: "No information extracted",
     selectImageFile: "Please select an image file",
-    formFieldsFilled: "form fields filled"
+    formFieldsFilled: "form fields filled",
+    securityWarningTitle: "Security Notice",
+    securityWarningContent: "Please note that when using this extension to process images, the images will be sent to your selected AI model provider (Alibaba Qwen or OpenAI) for analysis. Please ensure your images do not contain sensitive information.",
+    doNotShowAgain: "Don't show this again",
+    understood: "I Understand"
   },
   zh: {
     appTitle: "自动表单填写助手",
@@ -64,7 +68,11 @@ const languages = {
     reviewSection: "结果预览",
     noDataExtracted: "未能提取到任何信息",
     selectImageFile: "请选择图片文件",
-    formFieldsFilled: "个表单字段已填充"
+    formFieldsFilled: "个表单字段已填充",
+    securityWarningTitle: "安全提示",
+    securityWarningContent: "请注意，使用本插件处理图片时，图片将会被发送到您选择的AI模型提供商（阿里通义千问或OpenAI）进行分析。请确保您的图片不包含敏感信息。",
+    doNotShowAgain: "不再提示",
+    understood: "我已了解"
   },
   ja: {
     appTitle: "自動フォーム入力アシスタント",
@@ -97,7 +105,11 @@ const languages = {
     reviewSection: "結果プレビュー",
     noDataExtracted: "情報を抽出できませんでした",
     selectImageFile: "画像ファイルを選択してください",
-    formFieldsFilled: "個のフォームフィールドが入力されました"
+    formFieldsFilled: "個のフォームフィールドが入力されました",
+    securityWarningTitle: "セキュリティ通知",
+    securityWarningContent: "画像処理の際、選択したAIモデルプロバイダー（アリババ通義千問またはOpenAI）に画像が送信されます。機密情報を含む画像を使用しないようご注意ください。",
+    doNotShowAgain: "次回から表示しない",
+    understood: "理解しました"
   }
 };
 

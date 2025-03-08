@@ -2,6 +2,26 @@ document.addEventListener('DOMContentLoaded', function() {
   // 初始化语言设置
   initLanguage();
   
+  // 处理安全提示
+  const securityWarning = document.getElementById('securityWarning');
+  const understoodBtn = document.getElementById('understoodBtn');
+  const doNotShowAgain = document.getElementById('doNotShowAgain');
+  
+  // 检查是否需要显示安全提示
+  chrome.storage.sync.get(['hideSecurityWarning'], function(result) {
+    if (result.hideSecurityWarning) {
+      securityWarning.style.display = 'none';
+    }
+  });
+  
+  // 处理"我已了解"按钮点击
+  understoodBtn.addEventListener('click', function() {
+    if (doNotShowAgain.checked) {
+      chrome.storage.sync.set({hideSecurityWarning: true});
+    }
+    securityWarning.style.display = 'none';
+  });
+  
   // 语言选择器事件监听
   const languageSelector = document.getElementById('languageSelector');
   languageSelector.addEventListener('change', function() {

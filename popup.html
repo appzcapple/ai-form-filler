@@ -4,8 +4,83 @@
   <meta charset="UTF-8">
   <title data-i18n="appTitle">Auto Form Filler</title>
   <link rel="stylesheet" href="popup.css">
+  <style>
+    .security-warning-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .security-warning-dialog {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      max-width: 80%;
+      width: 400px;
+    }
+    
+    .security-warning-dialog h2 {
+      margin-top: 0;
+      color: #d32f2f;
+    }
+    
+    .security-warning-dialog .content {
+      margin: 15px 0;
+      line-height: 1.5;
+    }
+    
+    .security-warning-dialog .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+    }
+    
+    .security-warning-dialog .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .security-warning-dialog button {
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    .security-warning-dialog button:hover {
+      background: #1565c0;
+    }
+  </style>
 </head>
 <body>
+  <div id="securityWarning" class="security-warning-overlay">
+    <div class="security-warning-dialog">
+      <h2 data-i18n="securityWarningTitle">Security Notice</h2>
+      <div class="content" data-i18n="securityWarningContent">
+        Please note that when using this extension to process images, the images will be sent to your selected AI model provider (Alibaba Qwen or OpenAI) for analysis. Please ensure your images do not contain sensitive information.
+      </div>
+      <div class="actions">
+        <div class="checkbox-wrapper">
+          <input type="checkbox" id="doNotShowAgain">
+          <label for="doNotShowAgain" data-i18n="doNotShowAgain">Don't show this again</label>
+        </div>
+        <button id="understoodBtn" data-i18n="understood">I Understand</button>
+      </div>
+    </div>
+  </div>
+  
   <div class="container">
     <div class="header">
       <h1 data-i18n="appTitle">Auto Form Filler</h1>
