@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title data-i18n="appTitle">Auto Form Filler</title>
+  <title data-i18n="appTitle">AI Form Filler</title>
   <link rel="stylesheet" href="popup.css">
   <style>
     .security-warning-overlay {
@@ -83,7 +83,7 @@
   
   <div class="container">
     <div class="header">
-      <h1 data-i18n="appTitle">Auto Form Filler</h1>
+      <h1 data-i18n="appTitle">AI Form Filler</h1>
       <div class="language-selector">
         <select id="languageSelector">
           <option value="en">English</option>
@@ -104,7 +104,31 @@
           <input type="radio" id="openaiProvider" name="modelProvider" value="openai">
           <label for="openaiProvider" data-i18n="openaiProvider">OpenAI</label>
         </div>
+        <div class="provider-option">
+          <input type="radio" id="customProvider" name="modelProvider" value="custom">
+          <label for="customProvider" data-i18n="customProvider">自定义模型供应商</label>
+        </div>
       </div>
+    </div>
+
+    <div id="customProviderSettings" class="section" style="display: none;">
+      <h2 data-i18n="customProviderSection">自定义模型供应商设置</h2>
+      <div class="form-group">
+        <label for="customApiUrl" data-i18n="customApiUrlLabel">API URL:</label>
+        <input type="text" id="customApiUrl" data-i18n="customApiUrlPlaceholder" placeholder="输入API URL">
+      </div>
+      <div class="form-group">
+        <label for="customVisionModel" data-i18n="customVisionModelLabel">视觉模型名称:</label>
+        <input type="text" id="customVisionModel" data-i18n="customVisionModelPlaceholder" placeholder="输入视觉模型名称">
+      </div>
+      <div class="form-group">
+        <label for="customTextModel" data-i18n="customTextModelLabel">文本模型名称:</label>
+        <input type="text" id="customTextModel" data-i18n="customTextModelPlaceholder" placeholder="输入文本模型名称">
+      </div>
+      <div class="form-group">
+        <button id="saveCustomSettings" data-i18n="saveCustomSettingsBtn">保存设置</button>
+      </div>
+      <div id="customSettingsStatus"></div>
     </div>
 
     <div class="section">
@@ -147,7 +171,10 @@
           </div>
         </div>
         <div class="results-panel">
-          <h3 data-i18n="extractedDataSection">Extracted Results</h3>
+          <div class="results-header">
+            <h3 data-i18n="extractedDataSection">Extracted Results</h3>
+            <button id="downloadCsvBtn" class="download-btn" data-i18n="downloadCsvBtn" disabled>下载CSV</button>
+          </div>
           <div id="extractedData" class="extracted-data">
             <p data-i18n="noDataExtracted">No information extracted</p>
           </div>
