@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "AI Form Filler",
-  "version": "1.0",
-  "description": "Upload document photos, automatically recognize information, and intelligently fill out forms",
+  "name": "__MSG_extensionName__",
+  "version": "1.1",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "permissions": [
     "activeTab",
     "storage",
@@ -37,4 +38,4 @@
       "matches": ["<all_urls>"]
     }
   ]
-} 
+}

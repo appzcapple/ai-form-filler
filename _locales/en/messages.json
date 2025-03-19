@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "AI Form Filler",
+        "description": "扩展的名称。"
+    },
+    "extensionDescription": {
+        "message": "Upload document photos, automatically recognize information, and intelligently fill out forms",
+        "description": "扩展的描述。"
+    }
+}

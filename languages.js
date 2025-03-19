@@ -1,6 +1,8 @@
 // 多语言支持配置
 const languages = {
   en: {
+    name: "AI Form Filler",
+    description: "Upload document photos, automatically recognize information, and intelligently fill out forms",
     appTitle: "AI Form Filler",
     uploadSection: "Upload Document Photo",
     dragDropText: "Drag and drop image here or",
@@ -54,6 +56,8 @@ const languages = {
     understood: "I Understand"
   },
   zh: {
+    name: "自动表单填写助手",
+    description: "上传资料照片，自动识别信息并智能填充表单",
     appTitle: "AI表单填写助手",
     uploadSection: "上传资料照片",
     dragDropText: "拖放图片到此处或",
@@ -107,6 +111,8 @@ const languages = {
     understood: "我已了解"
   },
   ja: {
+    name: "自動フォーム入力アシスタント",
+    description: "資料の写真をアップロードすると、自動で情報を認識し、フォームをスマートに入力します。",
     appTitle: "AIフォーム入力アシスタント",
     uploadSection: "資料写真をアップロード",
     dragDropText: "ここに画像をドラッグ＆ドロップするか",
@@ -210,4 +216,4 @@ function initLanguage() {
     }
     updateUILanguage();
   });
-} 
+}

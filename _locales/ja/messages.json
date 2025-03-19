@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "自動フォーム入力アシスタント",
+        "description": "扩展的名称。"
+    },
+    "extensionDescription": {
+        "message": "資料の写真をアップロードすると、自動で情報を認識し、フォームをスマートに入力します。",
+        "description": "扩展的描述。"
+    }
+}

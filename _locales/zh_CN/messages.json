@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "自动表单填写助手",
+        "description": "扩展的名称。"
+    },
+    "extensionDescription": {
+        "message": "上传资料照片，自动识别信息并智能填充表单",
+        "description": "扩展的描述。"
+    }
+}
